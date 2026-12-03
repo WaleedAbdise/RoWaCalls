@@ -79,6 +79,7 @@ function renderHeart() {
   const minutes = Math.floor(used / minuteMs);
   const milestone = minutes >= 3000 ? 5000 : minutes >= 1000 ? 3000 : 1000;
   const meter = el('heart-meter');
+  meter.toggleAttribute('data-flowing', Boolean(data && data.runningMs > estimate));
   el('heart-liquid').style.setProperty('--fill', `${Math.min(100, 100 * used / (milestone * minuteMs))}%`);
   el('heart-cap').hidden = !data || milestone <= data.limitMs / minuteMs;
   if (data) {

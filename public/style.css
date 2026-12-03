@@ -211,6 +211,18 @@ button { border: 1px solid transparent; border-radius: 12px; min-height: 46px; p
 .notice { color: var(--rose); margin: 14px 0 0; overflow-wrap: anywhere; }
 .room-heading { text-align: center; margin-bottom: 26px; }
 .room-heading .route { justify-content: center; }
+.room-title-lockup { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+.room-sparkle {
+  position: absolute;
+  color: var(--rose);
+  font: 400 clamp(.8rem, 2.5vw, 1.35rem) Georgia, serif;
+  pointer-events: none;
+}
+.room-sparkle-left { inset: auto auto 8% 0; transform: translateX(-125%); }
+.room-sparkle-right { inset: -12% 0 auto auto; transform: translateX(125%); }
+@media (max-width: 400px) {
+  .room-sparkle { display: none; }
+}
 .room-heading h1 { font-size: clamp(2.9rem, 7.1vw, 6.3rem); margin-bottom: 14px; }
 .room-heading > p:last-child { margin-bottom: 0; }
 .contact-card, .call-card { padding: clamp(17px, 4vw, 30px); }
@@ -543,7 +555,6 @@ body:has(#photo-viewer[open]) .gallery-track,
   border-radius: 0 0 65% 35%;
   background: #ffc0ce;
   opacity: .65;
-  animation: heart-ripple 4s ease-in-out infinite alternate;
 }
 @keyframes heart-ripple {
   from { transform: scaleX(1) skewY(-2deg); }
@@ -551,7 +562,6 @@ body:has(#photo-viewer[open]) .gallery-track,
 }
 @media (prefers-reduced-motion: reduce) {
   .heart-liquid { transition: none; }
-  .heart-liquid::before { animation: none; }
 }
 
 /* Keep the stationery colors recognizable in the evening palette. */
@@ -585,4 +595,73 @@ body:has(#photo-viewer[open]) .gallery-track,
   .brand-mark { width: 32px; height: 32px; }
   .topbar .quiet { padding-inline: 7px; font-size: .86rem; }
   .theme-toggle span { width: 25px; }
+}
+
+/* Brief motion when opening a room, receiving a call, or hovering a control. */
+@media (prefers-reduced-motion: no-preference) {
+  .login-layout .intro,
+  .login-card,
+  .room-heading,
+  .contact-card,
+  #camera-test,
+  #call-panel:not(.call-fullscreen) {
+    animation: room-reveal .5s cubic-bezier(.19, 1, .22, 1) both;
+  }
+  .login-card, .contact-card { animation-delay: .08s; }
+
+  .art-w { animation: postcard-welcome 1.15s cubic-bezier(.22, 1, .36, 1); --postcard-travel: -13px; }
+  .art-r { animation: postcard-welcome 1.15s .05s cubic-bezier(.22, 1, .36, 1) both; --postcard-travel: 13px; }
+  .art-star { animation: wax-seal .8s .22s cubic-bezier(.34, 1.45, .64, 1) both; }
+  .art-sparkle, .room-sparkle { animation: sparkle-welcome .9s .48s ease both; }
+  .art-sparkle-right, .room-sparkle-left { animation-delay: .63s; }
+
+  #room:has(#incoming-controls:not([hidden])) .avatar {
+    animation: incoming-glow 1.4s ease-out 3;
+  }
+
+  .heart-shape[data-flowing] .heart-liquid::before {
+    animation: heart-ripple 3.6s ease-in-out infinite alternate;
+  }
+  .heart-shape[data-flowing] .heart-liquid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 27%, #ffd1dc72 51%, transparent 73%);
+    transform: translateX(-100%);
+    animation: heart-shine 6s ease-in-out 1;
+  }
+
+  button, .theme-toggle span {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  button:active:not(:disabled) { transform: scale(.97); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .primary:hover:not(:disabled), .gallery-photo:hover { transform: translateY(-2px); }
+}
+@keyframes room-reveal {
+  from { opacity: 0; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes postcard-welcome {
+  from { opacity: 0; translate: var(--postcard-travel) 12px; }
+  60% { opacity: 1; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes wax-seal {
+  from { opacity: 0; scale: .72; }
+  55% { opacity: 1; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes sparkle-welcome {
+  from { opacity: 0; scale: .45; }
+  58% { opacity: 1; scale: 1.14; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes incoming-glow {
+  from { box-shadow: 0 0 0 0 #e986aa90; }
+  to { box-shadow: 0 0 0 11px #e986aa00; }
+}
+@keyframes heart-shine {
+  to { transform: translateX(100%); }
 }
