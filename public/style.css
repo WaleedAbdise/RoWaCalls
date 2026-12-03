@@ -53,7 +53,9 @@ button:disabled { cursor: default; opacity: .54; }
   max-width: 1200px;
   min-height: 100svh;
   margin: auto;
-  padding: 0 clamp(20px, 5vw, 64px);
+  --shell-padding: clamp(20px, 5vw, 64px);
+  padding: env(safe-area-inset-top, 0px) max(var(--shell-padding), env(safe-area-inset-right, 0px))
+    env(safe-area-inset-bottom, 0px) max(var(--shell-padding), env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
 }
@@ -263,13 +265,13 @@ button { border: 1px solid transparent; border-radius: 12px; min-height: 46px; p
   z-index: 1;
   inset: auto max(10px, 1.5%) max(10px, 2%) auto;
   width: clamp(88px, 24%, 220px);
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--video-ratio, 4 / 3);
+  max-height: 45%;
   background: #191421;
   border: 1px solid #926782;
   border-radius: 10px;
   box-shadow: 0 5px 20px #0008;
 }
-.stage:not(.swapped) #local, .stage.swapped #remote { object-fit: cover; }
 .video-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
 .video-tools button, #filter-panel summary { min-height: 42px; }
 #filter-panel { position: relative; }
@@ -386,7 +388,28 @@ button { border: 1px solid transparent; border-radius: 12px; min-height: 46px; p
 .video-sticker[data-filter="puppy"]::after { right: .18em; transform: scaleX(-1) rotate(22deg); }
 .ringer-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; margin-top: 16px; }
 .room-tip { margin: 0; }
-#enable-ringer { min-height: 38px; padding: 6px 11px; }
+#enable-ringer, #call-alert-toggle { min-height: 44px; padding: 7px 12px; }
+#call-alert-toggle[aria-pressed="true"] { border-color: var(--rose); }
+.call-alert-hint { max-width: 52ch; margin: 8px 0 0; color: var(--muted); font-size: .9rem; }
+#call-panel[data-connecting] #call-status::after {
+  display: inline-block;
+  content: "";
+  width: 1.25rem;
+  height: .5rem;
+  margin-inline-start: .4rem;
+  background:
+    radial-gradient(circle closest-side, currentColor 92%, transparent) 0 50% / 28% 65% no-repeat,
+    radial-gradient(circle closest-side, currentColor 92%, transparent) 50% 50% / 28% 65% no-repeat,
+    radial-gradient(circle closest-side, currentColor 92%, transparent) 100% 50% / 28% 65% no-repeat;
+  opacity: .65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #call-panel[data-connecting] #call-status::after { animation: call-progress 1.5s ease-in-out infinite alternate; }
+}
+@keyframes call-progress {
+  from { opacity: .35; transform: translateY(1px); }
+  to { opacity: .9; transform: translateY(-1px); }
+}
 @media (max-width: 620px) {
   .filter-options { left: auto; right: 0; }
 }
@@ -403,6 +426,13 @@ footer { border-bottom: 0; border-top: 1px solid var(--line); color: var(--muted
   .top-actions { justify-content: flex-end; }
   .quiet { min-height: 40px; padding: 8px 10px; }
   .contact-card > .controls { width: 100%; }
+  .video-tools button, #filter-panel summary { min-height: 44px; }
+  .call-fullscreen #active-controls:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 6px;
+  }
+  .call-fullscreen #active-controls button { min-height: 44px; padding-inline: 8px; font-size: .9rem; }
   .contact-card > .controls > button { flex: 1; padding-inline: 8px; font-size: .925rem; }
 }
 @media (max-width: 470px) {

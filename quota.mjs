@@ -1,3 +1,5 @@
+import { redis } from './redis.mjs';
+
 const limit = 4500 * 60 * 1000;
 const reservationWindow = 60 * 60 * 1000;
 export const quotaMessage = 'Cuties, I think you’ve talked too much this month. That’s enough! Go do some work, you farigh unemployed log. 🦭💕 Calling resets on the first of next month (UTC).';
@@ -72,21 +74,6 @@ export function createQuota(secure) {
       localUsed = 0;
     }
     return localUsed;
-  }
-
-  async function redis(...command) {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(command),
-      signal: AbortSignal.timeout(4000),
-      redirect: 'error'
-    });
-    const result = await response.json();
-    if (!response.ok || result.error || !Object.hasOwn(result, 'result')) {
-      throw new Error('Monthly usage service unavailable.');
-    }
-    return result.result;
   }
 
   return {

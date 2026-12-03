@@ -1,3 +1,4 @@
+import { currentAlertSubscription, prepareCallAlerts } from './call-alerts.js';
 import { videoFilters } from './video-filters.js';
 
 const el = id => document.getElementById(id);
@@ -46,6 +47,7 @@ function notice(id, message = '') {
 
 function setAccount(user) {
   account = user;
+  void prepareCallAlerts(user, api);
   lastPoll = Date.now();
   el('login').hidden = !!user;
   el('room').hidden = !user;
@@ -233,6 +235,7 @@ function renderCall() {
   const call = current || invite;
   el('dial').hidden = !!call;
   el('call-panel').hidden = !call;
+  el('call-panel').toggleAttribute('data-connecting', !!current && !current.status.startsWith('Connected'));
   el('incoming-controls').hidden = !invite;
   el('active-controls').hidden = !current;
   const video = current?.mode === 'video' && !!current.stream;
@@ -880,7 +883,9 @@ document.addEventListener('pointerdown', () => {
 });
 el('enable-ringer').onclick = unlockRing;
 el('logout').onclick = () => act(async () => {
-  await api('logout', {});
+  const subscription = await currentAlertSubscription();
+  await api('logout', { pushEndpoint: subscription?.endpoint });
+  if (subscription) void subscription.unsubscribe().catch(() => {});
   setAccount(null);
 });
 function callWithRinger(action) {
@@ -896,6 +901,13 @@ el('decline').onclick = () => act(async () => {
 });
 el('hangup').onclick = () => act(() => hangup());
 el('play').onclick = playRemote;
+for (const id of ['local', 'remote']) {
+  const video = el(id);
+  video.addEventListener('resize', () => {
+    const ratio = video.videoWidth && video.videoHeight ? `${video.videoWidth} / ${video.videoHeight}` : '4 / 3';
+    el(id + '-frame').style.setProperty('--video-ratio', ratio);
+  });
+}
 el('mute').onclick = () => {
   const track = current?.stream?.getAudioTracks()[0];
   if (!track) return;

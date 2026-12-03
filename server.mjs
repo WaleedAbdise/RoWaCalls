@@ -5,6 +5,7 @@ import { open, readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createQuota, quotaMessage } from './quota.mjs';
+import { createCallAlerts, validateSubscription } from './push.mjs';
 import { videoFilters } from './public/video-filters.js';
 
 const accounts = {
@@ -21,6 +22,7 @@ for (const account of Object.values(accounts)) account.hash = digest(account.pas
 const origin = new URL(process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000');
 const secure = origin.protocol === 'https:';
 const quota = createQuota(secure);
+const callAlerts = createCallAlerts(origin);
 const turnUrls = (process.env.TURN_URLS || '').split(',').map(url => url.trim()).filter(Boolean);
 const turnSecret = process.env.TURN_SECRET;
 const turnKeyId = process.env.CLOUDFLARE_TURN_KEY_ID;
@@ -32,6 +34,7 @@ const meteredTurn = !!(meteredKey && /^[a-z0-9-]+$/.test(meteredApp || ''));
 const directOnly = process.env.DIRECT_ONLY === 'true';
 const stun = { urls: 'stun:stun.cloudflare.com:3478' };
 const turnLifetime = 4 * 3600;
+const ringDuration = 60000;
 if (secure && !directOnly && !meteredTurn && !managedTurn && (!turnUrls.some(url => url.startsWith('turns:')) || !turnSecret)) {
   throw new Error('HTTPS deployment requires a configured TLS TURN relay.');
 }
@@ -46,6 +49,11 @@ const staticFiles = new Map([
   ['/', ['index.html', 'text/html']],
   ['/style.css', ['style.css', 'text/css']],
   ['/video-filters.js', ['video-filters.js', 'text/javascript']],
+  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ['/call-alerts.js', ['call-alerts.js', 'text/javascript']],
+  ['/sw.js', ['sw.js', 'text/javascript']],
+  ['/icon-192.png', ['icon-192.png', 'image/png']],
+  ['/icon-512.png', ['icon-512.png', 'image/png']],
   ['/theme.js', ['theme.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./public/${file}`, import.meta.url)) }]));
@@ -174,12 +182,12 @@ function expire(now) {
   if (!call) return;
   const { caller, callee, state, updated } = call;
   const missing = [caller, callee].filter(Boolean).some(id =>
-    now - (sessions.get(id)?.seen || 0) > (state === 'active' ? 120000 : 45000));
+    now - (sessions.get(id)?.seen || 0) > (state === 'active' ? 120000 : ringDuration));
   if (state === 'ended') {
     if (now - updated > 10000) call = null;
   } else if (call.lease && now >= call.lease.deadline) {
     endCall(call.lease.reason);
-  } else if (missing || (state === 'ringing' && now - updated > 45000)) {
+  } else if (missing || (state === 'ringing' && now - updated > ringDuration)) {
     endCall(missing ? 'Your partner lost connection to the call room.' : 'No answer.');
   } else if (state === 'active' && call.lease.renewable && call.lease.deadline - now <= 5 * 60000 &&
       now >= (call.nextRenewal || 0)) {
@@ -246,7 +254,7 @@ const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self)');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
   if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   const path = req.url.split('?')[0];
   const now = Date.now();
@@ -254,7 +262,7 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && staticFiles.has(path)) {
       const file = staticFiles.get(path);
-      res.writeHead(200, { 'Content-Type': `${file.type}; charset=utf-8` });
+      res.writeHead(200, { 'Content-Type': file.type.startsWith('text/') ? file.type + '; charset=utf-8' : file.type });
       return res.end(file.body);
     }
     if (req.method === 'POST' && req.headers.origin !== origin.origin) {
@@ -320,9 +328,37 @@ const server = createServer(async (req, res) => {
       return json(res, 200, servers.some(server => [server?.urls].flat().includes(stun.urls))
         ? servers : [stun, ...servers]);
     }
+    if (path === '/api/push') {
+      if (!callAlerts.enabled) return json(res, 503, { error: 'Call alerts are unavailable on this server.' });
+      try {
+        if (req.method === 'GET') return json(res, 200, { key: await callAlerts.publicKey() });
+        if (req.method === 'POST') {
+          const data = await body(req);
+          if (!sessions.has(id)) return json(res, 401, { error: 'Sign in to continue.' });
+          if (data.action === 'status') {
+            return json(res, 200, { enabled: await callAlerts.registered(session.user, data.endpoint) });
+          }
+          if (data.action === 'unsubscribe') {
+            await callAlerts.remove(session.user, data.endpoint);
+            return json(res, 200, {});
+          }
+          if (data.action !== 'subscribe') return json(res, 400, { error: 'Choose a call alert setting.' });
+          const subscription = validateSubscription(data.subscription);
+          if (!subscription) return json(res, 400, { error: 'This browser’s notification subscription is unsupported.' });
+          if (!await callAlerts.subscribe(session.user, subscription)) {
+            return json(res, 409, { error: 'Turn off call alerts on an old device before adding another.' });
+          }
+          return json(res, 200, {});
+        }
+      } catch {
+        return json(res, 503, { error: 'Call alerts are temporarily unavailable.' });
+      }
+    }
     if (path === '/api/logout' && req.method === 'POST') {
+      const data = await body(req).catch(() => ({}));
       if (call && call.state !== 'ended' && [call.caller, call.callee].includes(id)) endCall('Call ended.');
       sessions.delete(id);
+      await callAlerts.remove(session.user, data.pushEndpoint).catch(() => {});
       res.setHeader('Set-Cookie', cookie('', 0));
       return json(res, 200, {});
     }
@@ -343,6 +379,12 @@ const server = createServer(async (req, res) => {
         id: randomUUID(), caller: id, callee: null, mode: data.mode, state: 'ringing', round: 0,
         offer: { type: 'offer', sdp: data.sdp }, callerCandidates: [], calleeCandidates: [], updated: Date.now()
       };
+      const invitation = call;
+      const recipient = session.user === 'waleed' ? 'roha' : 'waleed';
+      void callAlerts.send(recipient, {
+        id: invitation.id, mode: invitation.mode, expiresAt: invitation.updated + ringDuration
+      }, () => call === invitation && invitation.state === 'ringing')
+        .catch(() => console.warn('Could not deliver call alerts.'));
       return json(res, 200, { id: call.id });
     }
     if (!call || call.id !== data.id || call.state === 'ended') return conflict();

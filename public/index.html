@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#fff8f5">
   <meta name="description" content="Private voice and video calls for Waleed and Roha.">
   <title>ROWA Calls</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
@@ -134,9 +136,11 @@
         </section>
         <p id="room-notice" class="notice" role="status" hidden></p>
         <div class="ringer-row">
-          <p class="room-tip">Keep this page open to receive calls.</p>
+          <p class="room-tip">Keep this page open for the ringtone.</p>
           <button id="enable-ringer" class="quiet">Enable ringer</button>
+          <button id="call-alert-toggle" class="quiet" type="button" aria-label="Call alerts" aria-pressed="false" hidden>Enable call alerts</button>
         </div>
+        <p id="call-alert-hint" class="call-alert-hint" role="status" hidden></p>
         <section class="card conversation-heart" aria-labelledby="heart-title">
           <div class="heart-art">
             <div class="heart-shape" id="heart-meter" role="meter" aria-labelledby="heart-title"
