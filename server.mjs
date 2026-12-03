@@ -47,6 +47,10 @@ const pendingRefunds = new Set();
 
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html']],
+  ...['index', 'background', 'stars', 'hero', 'thread', 'heart', 'clocks', 'intro', 'timing']
+    .map(name => ['/motion/' + name + '.js', ['motion/' + name + '.js', 'text/javascript']]),
+  ['/motion.css', ['motion.css', 'text/css']],
+  ['/motion/grain.png', ['motion/grain.png', 'image/png']],
   ['/style.css', ['style.css', 'text/css']],
   ['/video-filters.js', ['video-filters.js', 'text/javascript']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],

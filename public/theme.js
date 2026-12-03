@@ -16,6 +16,11 @@
     // The toggle still works for this page when storage is denied.
   }
   applyTheme(dark);
+  try {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('rowa-cinema-played')) {
+      root.dataset.cinema = 'waiting';
+    }
+  } catch { /* Skip the opening when the session preference is unavailable. */ }
   document.addEventListener('DOMContentLoaded', () => {
     const button = document.getElementById('theme-toggle');
     applyTheme(dark, button);

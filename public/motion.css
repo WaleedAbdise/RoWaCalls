@@ -1,0 +1,264 @@
+body { isolation: isolate; }
+.motion-sky, #motion-stars {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.motion-sky { z-index: -2; overflow: hidden; }
+#motion-stars { z-index: -1; }
+.motion-sky > span { position: absolute; pointer-events: none; }
+.motion-aurora {
+  width: 90%;
+  height: 78%;
+  opacity: .2;
+  background: radial-gradient(ellipse at center, #c7709f9c, #9f78b232 44%, transparent 72%);
+}
+.motion-aurora-left { top: -12%; left: -23%; }
+.motion-aurora-right {
+  right: -26%;
+  bottom: -18%;
+  background: radial-gradient(ellipse at center, #be76b197, #9b79c13d 40%, transparent 72%);
+}
+[data-theme="dark"] .motion-aurora { opacity: .48; }
+.motion-wash { width: 66%; height: 100%; opacity: .15; }
+.motion-wash-left { left: 0; background: radial-gradient(ellipse at 6% 45%, var(--sky-tint, transparent), transparent 69%); }
+.motion-wash-right { right: 0; background: radial-gradient(ellipse at 94% 45%, var(--sky-tint, transparent), transparent 69%); }
+.motion-spotlight {
+  top: 0;
+  left: 4%;
+  width: 92%;
+  height: 100%;
+  opacity: .4;
+  background: radial-gradient(circle, var(--rose) .65px, transparent .95px) 0 0 / 24px 24px;
+  mask-image: radial-gradient(ellipse 37% 37% at center, #0004, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 37% 37% at center, #0004, transparent);
+}
+.motion-grain { inset: 0; background: url('/motion/grain.png') repeat; opacity: .03; }
+#motion-thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; pointer-events: none; }
+#motion-thread path { fill: none; stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.seal-float { position: relative; flex: none; transition: filter var(--motion-clock-flip) var(--motion-easing); }
+.seal-float[data-lifted] { filter: drop-shadow(0 6px 12px #bc638a4f); }
+.art-avatar { user-select: none; }
+.seal-clock {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.seal-clock time, .clock-icon { display: inline-block; }
+.clock-icon { font-size: .9rem; color: var(--rose); }
+.orbit-art .art-star {
+  position: relative;
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  transition: box-shadow var(--motion-clock-flip) var(--motion-easing);
+  box-shadow: inset 0 0 0 3px #ffffff30, 0 4px 9px #8c294536;
+}
+.orbit-art .art-star:hover { box-shadow: inset 0 0 0 3px #ffffff40, 0 3px 24px #d86f9c70; }
+.orbit-art .art-star::before, .orbit-art .art-star::after, .seal-ripple, .seal-dash {
+  position: absolute;
+  inset: -7px;
+  border: 1px solid #da8ca9;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.seal-dash { border-style: dashed; opacity: .4; }
+.orbit-art .art-star::before, .orbit-art .art-star::after { content: ""; }
+.orbit-art .art-star::before { opacity: 0; }
+.orbit-art .art-star::after { opacity: calc(var(--together-glow, 0) * .6); box-shadow: 0 0 20px #f18cb9a1; }
+.seal-ripple { opacity: 0; }
+.cinema-veil {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: #100a13;
+  pointer-events: none;
+  display: none;
+}
+.cinema-veil::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #efa5be;
+  box-shadow: 0 0 22px 10px #ee6d9a50, 0 0 52px 17px #a2437333;
+}
+[data-cinema] .cinema-veil {
+  display: block;
+  animation: cinema-dissolve var(--motion-intro, 4000ms) var(--motion-easing, ease-out) both;
+}
+.cinema-word, .cinema-letter { display: inline-block; overflow: hidden; overflow: clip; vertical-align: bottom; }
+.cinema-word { padding: .08em .095em .19em; margin: -.08em -.095em -.19em; }
+.cinema-letter { padding: 0 .02em; margin: 0 -.02em; }
+.cinema-word > span, .cinema-letter > span { display: inline-block; position: relative; }
+[data-cinema="playing"] :is(.cinema-word, .cinema-letter) > span {
+  animation: cinema-type calc(var(--motion-intro) * .22) var(--motion-easing) var(--cue) both;
+}
+[data-cinema="playing"] [data-shimmer]::after {
+  content: attr(data-shimmer);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background: linear-gradient(105deg, transparent 35%, #fff5eacc 50%, transparent 65%) -125% center / 240%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: cinema-shimmer calc(var(--motion-intro) * .24) var(--motion-easing) calc(var(--motion-intro) * .68) both;
+}
+.motion-screen-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cinema-title-ghost, .cinema-sign-in-wave { position: fixed; z-index: 4; margin: 0; pointer-events: none; }
+.cinema-title-ghost { animation: cinema-ghost var(--motion-reveal) var(--motion-easing) both; }
+.cinema-sign-in-wave {
+  width: min(90vw, 1020px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(circle, #ffccde24 5%, #fbbad733 34%, #e6a0bf31 49%, transparent 65%);
+  animation: cinema-wave var(--motion-auth-ripple) var(--motion-easing) both;
+}
+@property --motion-focus-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.login-card:has(#password:focus)::after {
+  position: absolute;
+  content: "";
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--motion-focus-angle, 0deg), #e2a3bc30, #f6afcebb 20%, #d089a935 47%, #e2a3bc30);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: cinema-focus var(--motion-glow) var(--motion-easing) infinite;
+}
+.login-layout:has(#password:focus) .art-star { box-shadow: 0 0 22px #be5c8a80, inset 0 0 0 3px #ffffff30; }
+.login-card.cinema-password-error { box-shadow: var(--shadow), 0 0 25px #cf526b35; }
+.avatar[data-partner-away] { opacity: .72; }
+.avatar[data-partner-online] { position: relative; }
+.avatar[data-partner-online]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1px solid #83bb9f;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.contact-card #video { position: relative; overflow: hidden; isolation: isolate; }
+.contact-card #video::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 22%, #ffebf234 53%, transparent 78%);
+  opacity: 0;
+  pointer-events: none;
+}
+.conversation-heart .heart-liquid { transition-duration: var(--motion-liquid, 1100ms); }
+.heart-bubble-a { --size: 3px; --left: 39%; --bubble-delay: 0ms; }
+.heart-bubble-b { --size: 2px; --left: 56%; --bubble-delay: calc(var(--motion-liquid-wave) * .37); }
+.heart-bubble-c { --size: 3px; --left: 64%; --bubble-delay: calc(var(--motion-liquid-wave) * .64); }
+.heart-bubble {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  left: var(--left);
+  bottom: -3px;
+  border-radius: 50%;
+  background: #ffe3edb6;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-aurora-left { animation: cinema-aurora var(--motion-aurora-1) var(--motion-easing) infinite alternate; }
+  .motion-aurora-right { animation: cinema-aurora var(--motion-aurora-2) var(--motion-easing) infinite alternate-reverse; }
+  .login-layout .intro, .login-card, .orbit-art :is(.art-w, .art-r, .art-sparkle) { animation: none; }
+  .orbit-art .art-star { animation: cinema-heartbeat var(--motion-heartbeat) var(--motion-easing) infinite; }
+  .seal-dash { animation: cinema-orbit var(--motion-orbit) var(--motion-easing) infinite; }
+  .orbit-art .art-star::before, .seal-ripple { animation: cinema-ripple var(--motion-heartbeat) var(--motion-easing) infinite; }
+  .seal-ripple { animation-delay: calc(var(--motion-heartbeat) * .083); }
+  [data-cinema="playing"] .cinema-veil::after { animation: cinema-rose-light var(--motion-intro) var(--motion-easing) both; }
+  [data-cinema="playing"] .login-card {
+    animation: cinema-card calc(var(--motion-intro) * .23) var(--motion-easing) calc(var(--motion-intro) * .7) both;
+  }
+  [data-cinema="playing"] .intro-copy {
+    animation: cinema-type calc(var(--motion-intro) * .22) var(--motion-easing) calc(var(--motion-intro) * .55) both;
+  }
+  [data-cinema="playing"] .seal-float .art-avatar {
+    animation: cinema-seal calc(var(--motion-intro) * .32) var(--motion-easing) calc(var(--motion-intro) * .48) both;
+    --seal-entry: -26px;
+  }
+  [data-cinema="playing"] .seal-float .art-r { --seal-entry: 26px; }
+  [data-cinema="playing"] .seal-clock {
+    animation: cinema-clock calc(var(--motion-intro) * .2) var(--motion-easing) calc(var(--motion-intro) * .71) both;
+  }
+  [data-cinema="playing"] .orbit-art .art-star {
+    animation: cinema-heart-arrive calc(var(--motion-intro) * .31) var(--motion-easing) calc(var(--motion-intro) * .61) both;
+  }
+  [data-cinema="playing"] :is(.seal-dash, .seal-ripple), [data-cinema="playing"] .art-star::before { opacity: 0; }
+  .avatar[data-partner-online]::after { animation: cinema-presence var(--motion-reveal) var(--motion-easing) 1; }
+  .contact-card #video:not(:disabled)::after { animation: cinema-button-shine var(--motion-glow) var(--motion-easing) infinite; }
+  .contact-card #video:not(:disabled) { animation: cinema-button-glow var(--motion-glow) var(--motion-easing) infinite; }
+  .heart-shape[data-flowing] .heart-liquid::before { animation-duration: var(--motion-liquid-wave); }
+  .heart-shape[data-flowing] .heart-bubble, .conversation-heart[data-filling] .heart-bubble {
+    animation: cinema-bubble var(--motion-liquid-wave) var(--motion-easing) var(--bubble-delay) infinite;
+  }
+  .conversation-heart[data-filling] .heart-liquid::before {
+    animation: heart-ripple var(--motion-liquid-wave) var(--motion-easing) infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinema-veil, [data-cinema] .cinema-veil { display: none; }
+  .motion-spotlight { display: none; }
+  .login-card:has(#password:focus)::after { animation: none; }
+  .orbit-art .art-star { animation: cinema-resting-heart var(--motion-glow) var(--motion-easing) infinite; }
+  .conversation-heart .heart-liquid { transition: none; }
+}
+[data-motion-paused] *, [data-motion-paused] *::before, [data-motion-paused] *::after {
+  animation-play-state: paused !important;
+}
+
+@keyframes cinema-dissolve { 0%, 20% { opacity: 1; } 45%, 100% { opacity: 0; } }
+@keyframes cinema-rose-light { 0% { opacity: 0; scale: .38; } 8% { opacity: .9; scale: 1; } 17% { opacity: 1; scale: 1.65; } 26% { opacity: .5; scale: .85; } 39%, 100% { opacity: 0; scale: .65; } }
+@keyframes cinema-type { from { opacity: 0; translate: 0 24px; filter: blur(5px); } to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes cinema-card { from { opacity: 0; translate: 0 22px; filter: blur(6px); } to { opacity: 1; translate: 0 0; filter: none; } }
+@keyframes cinema-shimmer { from { background-position: 125% center; opacity: 0; } 32% { opacity: .72; } to { background-position: -125% center; opacity: 0; } }
+@keyframes cinema-seal { from { opacity: 0; translate: var(--seal-entry) 13px; rotate: -5deg; } 70% { opacity: 1; translate: 3px -2px; rotate: 2deg; } to { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes cinema-heart-arrive { 0% { opacity: 0; scale: .6; } 23% { opacity: 1; scale: 1.12; } 40% { scale: .98; } 55% { scale: 1.08; } 100% { opacity: 1; scale: 1; } }
+@keyframes cinema-heartbeat { 0%, 14%, 100% { scale: 1; } 4% { scale: 1.077; } 8% { scale: .993; } 10% { scale: 1.045; } }
+@keyframes cinema-resting-heart { 0%, 72%, 100% { scale: 1; } 79% { scale: 1.027; } 85% { scale: 1; } 91% { scale: 1.018; } }
+@keyframes cinema-ripple { 0% { opacity: 0; scale: .65; } 4% { opacity: .4; } 23%, 100% { opacity: 0; scale: 1.9; } }
+@keyframes cinema-orbit { to { rotate: 360deg; } }
+@keyframes cinema-aurora { from { transform: translate3d(-7%, 9%, 0) scale(.93); } to { transform: translate3d(14%, -9%, 0) scale(1.15); } }
+@keyframes cinema-clock { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cinema-ghost { from { opacity: 1; } to { opacity: 0; translate: 0 -8px; } }
+@keyframes cinema-wave { from { scale: .05; opacity: .6; } to { scale: 2.1; opacity: 0; } }
+@keyframes cinema-focus { to { --motion-focus-angle: 360deg; } }
+@keyframes cinema-presence { from { opacity: .8; scale: .98; } to { opacity: 0; scale: 1.34; } }
+@keyframes cinema-button-glow { 0%, 100% { box-shadow: 0 5px 11px #8b204b20; } 45% { box-shadow: 0 4px 17px #c66b9150; } }
+@keyframes cinema-button-shine { 0%, 57% { opacity: 0; translate: -90% 0; } 69% { opacity: .53; } 84%, 100% { opacity: 0; translate: 90% 0; } }
+@keyframes cinema-bubble { from { opacity: 0; translate: 0 0; } 25% { opacity: .5; } 90%, 100% { opacity: 0; translate: 3px -38px; } }

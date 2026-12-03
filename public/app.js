@@ -1,7 +1,14 @@
 import { currentAlertSubscription, prepareCallAlerts } from './call-alerts.js';
+import { initMotion } from './motion/index.js';
 import { videoFilters } from './video-filters.js';
 
 const el = id => document.getElementById(id);
+let effects;
+try {
+  effects = initMotion();
+} catch {
+  document.documentElement.removeAttribute('data-cinema');
+}
 const names = { waleed: 'Waleed Abdullah', roha: 'Roha Nadeem' };
 const seals = { waleed: '🦭♂️', roha: '🦭💕' };
 let account;
@@ -53,6 +60,7 @@ function setAccount(user) {
   el('room').hidden = !user;
   el('logout').hidden = !user;
   if (!user) {
+    effects?.presence(null);
     resetGallery();
     heartRequest++;
     heartUsage = null;
@@ -64,6 +72,7 @@ function setAccount(user) {
     renderCall();
     return;
   }
+  effects?.intro.finish();
   const partnerId = user === 'waleed' ? 'roha' : 'waleed';
   partner = names[partnerId];
   el('partner').textContent = `${partner} ${seals[partnerId]}`;
@@ -82,14 +91,18 @@ function renderHeart() {
   const milestone = minutes >= 3000 ? 5000 : minutes >= 1000 ? 3000 : 1000;
   const meter = el('heart-meter');
   meter.toggleAttribute('data-flowing', Boolean(data && data.runningMs > estimate));
-  el('heart-liquid').style.setProperty('--fill', `${Math.min(100, 100 * used / (milestone * minuteMs))}%`);
+  const fill = Math.min(100, 100 * used / (milestone * minuteMs));
   el('heart-cap').hidden = !data || milestone <= data.limitMs / minuteMs;
   if (data) {
     el('heart-cap').textContent = `Monthly call limit · ${(data.limitMs / minuteMs).toLocaleString()} minutes`;
   }
-  el('heart-minutes').textContent = data
-    ? `${minutes.toLocaleString()} ${minutes === 1 ? 'minute' : 'minutes'}`
-    : 'Checking call time…';
+  if (effects) effects.updateHeart(data ? { fill, minutes } : null);
+  else {
+    el('heart-liquid').style.setProperty('--fill', fill + '%');
+    el('heart-minutes').textContent = data
+      ? `${minutes.toLocaleString()} ${minutes === 1 ? 'minute' : 'minutes'}`
+      : 'Checking call time…';
+  }
   meter.setAttribute('aria-valuenow', String(minutes));
   meter.setAttribute('aria-valuetext', data
     ? `${minutes} shared minutes this month`
@@ -841,12 +854,14 @@ async function poll() {
       }
       void refreshHeart();
     }
+    effects?.presence(snapshot.online);
     el('presence-dot').classList.toggle('online', snapshot.online);
     el('presence').textContent = snapshot.online ? 'Online' : 'Away';
     if (!busy && version === actionVersion) await reconcile(snapshot);
   } catch (error) {
     if (error.status === 401) setAccount(null);
     else if (error.status !== 409) {
+      effects?.presence(null);
       el('presence-dot').classList.remove('online');
       el('presence').textContent = 'Checking connection…';
       if (!busy && Date.now() - lastPoll > (current?.connectedAt ? 120000 : 45000) && (current || incoming)) {
@@ -870,10 +885,13 @@ el('login-form').addEventListener('submit', async event => {
   try {
     await api('login', { user, password: el('password').value });
     el('password').value = '';
+    await effects?.intro.accepted().catch(() => {});
     setAccount(user);
+    effects?.intro.roomArrival();
     void poll();
   } catch (error) {
     notice('login-error', describe(error));
+    if (error.status === 401) effects?.intro.wrongPassword();
   } finally {
     el('sign-in').disabled = false;
   }

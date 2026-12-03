@@ -10,9 +10,17 @@
   <link rel="apple-touch-icon" href="/icon-192.png">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/motion.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
+  <div class="motion-sky" aria-hidden="true">
+    <span class="motion-wash motion-wash-left"></span><span class="motion-wash motion-wash-right"></span>
+    <span class="motion-aurora motion-aurora-left"></span><span class="motion-aurora motion-aurora-right"></span>
+    <span class="motion-spotlight"></span><span class="motion-grain"></span>
+  </div>
+  <canvas id="motion-stars" aria-hidden="true"></canvas>
+  <div class="cinema-veil" aria-hidden="true"></div>
   <div class="shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="ROWA Calls home"><span class="brand-mark" aria-hidden="true">♥</span><span>ROWA <span class="brand-light">Calls</span></span></a>
@@ -31,11 +39,33 @@
           <p class="route">UNITED ARAB EMIRATES <span aria-hidden="true">♡</span> PAKISTAN</p>
           <h1 id="login-title">My favorite<br><em>hello.</em></h1>
           <p class="intro-copy">A little corner of the world for <span class="seal-name">Waleed Abdullah 🦭♂️</span> and <span class="seal-name">Roha Nadeem 🦭💕</span>.</p>
-          <div class="orbit-art" aria-hidden="true">
-            <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
-            <span class="art-sparkle art-sparkle-left">✦</span>
-            <span class="art-avatar art-w">🦭</span><span class="art-star">♥</span><span class="art-avatar art-r">🦭</span>
-            <span class="art-sparkle art-sparkle-right">✧</span>
+          <div class="orbit-art">
+            <svg id="motion-thread" viewBox="0 0 405 175" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="thread-left"><stop stop-color="#e296b1" stop-opacity=".2"/><stop offset="1" stop-color="#dc88a9" stop-opacity=".78"/></linearGradient>
+                <linearGradient id="thread-right"><stop stop-color="#dc88a9" stop-opacity=".78"/><stop offset="1" stop-color="#e296b1" stop-opacity=".2"/></linearGradient>
+              </defs>
+              <path d="M 115 88 C 151 71 173 103 202 88" stroke="url(#thread-left)"/>
+              <path d="M 290 88 C 254 105 231 74 202 88" stroke="url(#thread-right)"/>
+            </svg>
+            <span class="art-sparkle art-sparkle-left" aria-hidden="true">✦</span>
+            <div class="seal-float">
+              <span class="art-avatar art-w" aria-hidden="true">🦭</span>
+              <div class="seal-clock" data-side="left" data-zone="Asia/Dubai" aria-label="Local time in Dubai">
+                <span class="clock-icon" aria-hidden="true"></span><time></time>
+              </div>
+            </div>
+            <button class="art-star" type="button" aria-label="Animate heart">
+              <span aria-hidden="true">♥</span><span class="seal-dash" aria-hidden="true"></span>
+              <span class="seal-ripple" aria-hidden="true"></span>
+            </button>
+            <div class="seal-float">
+              <span class="art-avatar art-r" aria-hidden="true">🦭</span>
+              <div class="seal-clock" data-side="right" data-zone="Asia/Karachi" aria-label="Local time in Karachi">
+                <span class="clock-icon" aria-hidden="true"></span><time></time>
+              </div>
+            </div>
+            <span class="art-sparkle art-sparkle-right" aria-hidden="true">✧</span>
           </div>
         </div>
 
@@ -145,7 +175,10 @@
           <div class="heart-art">
             <div class="heart-shape" id="heart-meter" role="meter" aria-labelledby="heart-title"
                  aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" aria-valuetext="Loading this month’s call time">
-              <div class="heart-liquid" id="heart-liquid"></div>
+              <div class="heart-liquid" id="heart-liquid" aria-hidden="true">
+                <span class="heart-bubble heart-bubble-a"></span><span class="heart-bubble heart-bubble-b"></span>
+                <span class="heart-bubble heart-bubble-c"></span>
+              </div>
             </div>
           </div>
           <div>
