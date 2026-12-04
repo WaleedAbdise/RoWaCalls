@@ -54,6 +54,10 @@ const staticFiles = new Map([
     .map(name => ['/motion/' + name + '.js', ['motion/' + name + '.js', 'text/javascript']]),
   ['/motion.css', ['motion.css', 'text/css']],
   ['/motion/grain.png', ['motion/grain.png', 'image/png']],
+  ...['config', 'splash-screen', 'sky-background', 'stars-canvas', 'aurora', 'two-skies-thread', 'seal',
+    'speech-bubble', 'heart-core', 'confetti-burst', 'title-reveal', 'portal-transition', 'loading-hearts']
+    .map(name => ['/splash/' + name + '.js', ['splash/' + name + '.js', 'text/javascript']]),
+  ['/splash/splash.css', ['splash/splash.css', 'text/css']],
   ['/style.css', ['style.css', 'text/css']],
   ['/video-filters.js', ['video-filters.js', 'text/javascript']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],

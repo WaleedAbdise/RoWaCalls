@@ -1,15 +1,12 @@
 import { attachCallMedia, audioCaptureOptions, loadMediaPreferences } from './media-settings.js';
 import { currentAlertSubscription, prepareCallAlerts } from './call-alerts.js';
+import { playSplash } from './splash/splash-screen.js';
 import { initMotion } from './motion/index.js';
 import { videoFilters } from './video-filters.js';
 
 const el = id => document.getElementById(id);
 let effects;
-try {
-  effects = initMotion();
-} catch {
-  document.documentElement.removeAttribute('data-cinema');
-}
+const sessionCheck = api('state').then(({ user }) => ({ user }), error => ({ error: error.status !== 401 }));
 const names = { waleed: 'Waleed Abdullah', roha: 'Roha Nadeem' };
 const seals = { waleed: '🦭♂️', roha: '🦭💕' };
 let account;
@@ -1016,10 +1013,31 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('online', () => void poll());
+function showDestination(result) {
+  setAccount(result?.user);
+  if (result?.error) notice('login-error', 'Could not connect to ROWA Calls. Refresh to try again.');
+  else if (result?.user) void poll();
+}
+
+function enterDestination() {
+  try {
+    effects = initMotion();
+    if (account) {
+      effects.intro.roomArrival();
+      renderHeart();
+    } else effects.intro.loginArrival();
+  } catch {
+    document.documentElement.removeAttribute('data-cinema');
+  }
+}
+
 try {
-  const snapshot = await api('state');
-  if (!account) setAccount(snapshot.user);
-  void poll();
-} catch (error) {
-  if (error.status !== 401) notice('login-error', 'Could not connect to ROWA Calls. Refresh to try again.');
+  playSplash(sessionCheck, showDestination, enterDestination);
+} catch {
+  document.getElementById('welcome-splash')?.remove();
+  document.querySelector('.shell').inert = false;
+  void sessionCheck.then(result => {
+    showDestination(result);
+    enterDestination();
+  });
 }

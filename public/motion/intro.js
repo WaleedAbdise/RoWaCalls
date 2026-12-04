@@ -100,6 +100,12 @@ export function createIntro(root, reduced) {
       fade.cancel();
       title.style.removeProperty('visibility');
     },
+    loginArrival() {
+      if (reduced.matches) return;
+      login.querySelectorAll('.intro, .login-card').forEach((element, index) => element.animate([
+        { opacity: 0, translate: '0 9px' }, { opacity: 1, translate: '0 0' }
+      ], { duration: motion.revealMs, delay: index * motion.wordStaggerMs, easing: motion.easing, fill: 'backwards' }));
+    },
     roomArrival() {
       finish();
       if (reduced.matches) return;
