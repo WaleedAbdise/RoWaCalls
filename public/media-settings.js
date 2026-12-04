@@ -5,10 +5,7 @@ const mic = document.getElementById('mic-profile');
 const screen = document.getElementById('keep-screen-awake');
 const screenRow = document.getElementById('keep-screen-awake-row');
 const tip = document.getElementById('mic-profile-tip');
-const apple = document.getElementById('apple-audio-help');
 const status = document.getElementById('media-settings-status');
-const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const supported = navigator.mediaDevices?.getSupportedConstraints?.() || {};
 
 let preferences = { ...defaultMediaPreferences };
@@ -28,12 +25,11 @@ function display() {
   mic.value = preferences.micMode;
   screen.checked = preferences.keepAwake;
   screenRow.hidden = !navigator.wakeLock?.request;
-  apple.hidden = !ios;
   tip.textContent = {
     balanced: 'Standard noise reduction and echo control.',
     voice: supported.voiceIsolation ? 'Requests extra voice isolation from this browser.'
-      : 'Uses the browser’s regular noise reduction. Choose system Voice Isolation in Control Center when available.',
-    music: 'Requests less noise filtering and automatic volume adjustment, with echo control on.'
+      : 'Uses this browser’s standard noise reduction.',
+    music: 'Keeps more surrounding sound for music and singing.'
   }[preferences.micMode];
 }
 
@@ -92,8 +88,8 @@ async function syncScreenLock() {
   }
 }
 
-export function attachCallMedia(nextTrack, connected) {
-  const parent = document.getElementById(nextTrack ? 'call-media-options' : 'room-media-options');
+export function attachCallMedia(nextTrack, connected, active) {
+  const parent = document.getElementById(active ? 'call-media-options' : 'room-media-options');
   if (options.parentElement !== parent) {
     options.open = false;
     parent.append(options);

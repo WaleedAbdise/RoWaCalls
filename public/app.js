@@ -1,10 +1,13 @@
 import { attachCallMedia, audioCaptureOptions, loadMediaPreferences } from './media-settings.js';
 import { currentAlertSubscription, prepareCallAlerts } from './call-alerts.js';
+import { createCallPreview } from './call-preview.js';
 import { playSplash } from './splash/splash-screen.js';
 import { initMotion } from './motion/index.js';
 import { videoFilters } from './video-filters.js';
 
 const el = id => document.getElementById(id);
+const callPreview = createCallPreview(el('stage'));
+const mediaOptions = el('media-options');
 let effects;
 const sessionCheck = api('state').then(({ user }) => ({ user }), error => ({ error: error.status !== 401 }));
 const names = { waleed: 'Waleed Abdullah', roha: 'Roha Nadeem' };
@@ -247,7 +250,7 @@ function renderCall() {
   const call = current || invite;
   el('dial').hidden = !!call;
   el('call-panel').hidden = !call;
-  attachCallMedia(current?.stream?.getAudioTracks()[0], !!current?.connectedAt);
+  attachCallMedia(current?.stream?.getAudioTracks()[0], !!current?.connectedAt, !!current);
   updateFloatingVideo();
   el('call-panel').toggleAttribute('data-connecting', !!current && !current.status.startsWith('Connected'));
   el('incoming-controls').hidden = !invite;
@@ -258,7 +261,6 @@ function renderCall() {
   el('swap-video').disabled = !video || el('local-frame').hidden;
   el('filter-panel').hidden = !current?.connectedAt;
   el('camera').hidden = current?.mode !== 'video';
-  el('flip-camera').hidden = !video;
   for (const id of ['voice', 'video', 'accept', 'decline', 'hangup', 'logout']) el(id).disabled = busy;
   el('mute').disabled = !current?.stream;
   el('camera').disabled = !current?.stream || !!current.switchingCamera;
@@ -294,6 +296,7 @@ function cleanup() {
     el(id).style.removeProperty('--sticker-y');
   }
   setSwapped(false);
+  callPreview.reset();
   setFullscreen(false);
   updateRing();
   el('play').hidden = true;
@@ -307,6 +310,8 @@ function cleanup() {
 function setSwapped(swapped) {
   el('stage').classList.toggle('swapped', swapped);
   el('swap-video').setAttribute('aria-pressed', String(swapped));
+  const smallFrame = el(swapped ? 'remote-frame' : 'local-frame');
+  callPreview.show(smallFrame.hidden ? null : smallFrame);
 }
 
 function setFullscreen(fullscreen) {
@@ -333,8 +338,21 @@ document.addEventListener('fullscreenchange', () => {
     setFullscreen(false);
   }
 });
+function closeCallSettings(restoreFocus = false) {
+  mediaOptions.open = false;
+  if (restoreFocus) mediaOptions.querySelector('summary').focus({ preventScroll: true });
+}
+
+document.addEventListener('click', event => {
+  if (current && mediaOptions.open && !mediaOptions.contains(event.target)) closeCallSettings();
+});
+el('video-tools').addEventListener('click', event => {
+  if (event.target.closest('button:not(:disabled)')) closeCallSettings(true);
+});
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && el('call-panel').classList.contains('call-fullscreen')) setFullscreen(false);
+  if (event.key !== 'Escape') return;
+  if (current && mediaOptions.open) closeCallSettings(true);
+  else if (el('call-panel').classList.contains('call-fullscreen')) setFullscreen(false);
 });
 el('swap-video').onclick = () => setSwapped(!el('stage').classList.contains('swapped'));
 
@@ -546,6 +564,7 @@ function showCallCamera(enabled) {
   el('local').hidden = !enabled;
   el('local-frame').hidden = !enabled;
   if (!enabled) setSwapped(false);
+  else if (!el('stage').classList.contains('swapped')) callPreview.show(el('local-frame'));
   el('camera').textContent = enabled ? 'Turn camera off' : 'Turn camera on';
   el('camera').setAttribute('aria-pressed', String(!enabled));
 }

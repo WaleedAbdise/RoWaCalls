@@ -62,6 +62,7 @@ const staticFiles = new Map([
   ['/video-filters.js', ['video-filters.js', 'text/javascript']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
   ['/call-alerts.js', ['call-alerts.js', 'text/javascript']],
+  ['/call-preview.js', ['call-preview.js', 'text/javascript']],
   ['/sw.js', ['sw.js', 'text/javascript']],
   ['/icon-192.png', ['icon-192.png', 'image/png']],
   ['/icon-512.png', ['icon-512.png', 'image/png']],

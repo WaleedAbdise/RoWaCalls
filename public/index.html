@@ -139,36 +139,15 @@
               <span id="local-filter" class="video-sticker" aria-hidden="true" hidden></span>
             </div>
           </div>
-          <div id="video-tools" class="video-tools" hidden>
-            <button id="fullscreen" class="secondary" aria-pressed="false">Fullscreen</button>
-            <button id="floating-video" class="secondary" hidden>Floating video</button>
-            <button id="swap-video" class="secondary" aria-pressed="false">Switch views</button>
-            <details id="filter-panel">
-              <summary>Filters</summary>
-              <div class="filter-options">
-                <label for="filter-target">Apply to</label>
-                <select id="filter-target">
-                  <option value="local">My camera · both see</option>
-                  <option value="remote">Their camera · only I see</option>
-                </select>
-                <label for="filter-choice">Filter</label>
-                <select id="filter-choice"></select>
-                <p class="filter-tip">Drag a sticker to position it.</p>
-                <p id="filter-notice" class="notice" role="status" hidden></p>
-              </div>
-            </details>
-          </div>
           <audio id="remote-audio" autoplay></audio>
           <div id="incoming-controls" class="controls" hidden>
             <button id="decline" class="danger">Decline</button>
             <button id="accept" class="primary">Accept</button>
           </div>
-          <div id="call-media-options"></div>
           <div id="active-controls" class="controls" hidden>
-            <button id="mute" class="secondary" aria-pressed="false">Mute</button>
-            <button id="camera" class="secondary" aria-pressed="false" hidden>Turn camera off</button>
-            <button id="flip-camera" class="secondary" hidden>Switch camera</button>
             <button id="play" class="secondary" hidden>Enable sound</button>
+            <button id="mute" class="secondary" aria-pressed="false">Mute</button>
+            <div id="call-media-options"></div>
             <button id="hangup" class="danger">End call</button>
           </div>
           <p id="camera-notice" class="notice" role="status" hidden></p>
@@ -182,22 +161,42 @@
         <p id="call-alert-hint" class="call-alert-hint" role="status" hidden></p>
         <div id="room-media-options">
           <details id="media-options">
-            <summary>Call settings</summary>
+            <summary>
+              <span class="room-settings-label">Call settings</span>
+              <span class="call-settings-label">Settings</span>
+            </summary>
             <div class="media-options-body">
-              <label for="mic-profile">Microphone mode</label>
+              <div id="video-tools" class="video-tools" hidden>
+                <button id="camera" class="secondary" aria-pressed="false" hidden>Turn camera off</button>
+                <button id="flip-camera" class="secondary">Switch camera</button>
+                <button id="fullscreen" class="secondary" aria-pressed="false">Fullscreen</button>
+                <button id="floating-video" class="secondary" hidden>Floating video</button>
+                <button id="swap-video" class="secondary" aria-pressed="false">Switch views</button>
+                <details id="filter-panel">
+                  <summary>Filters</summary>
+                  <div class="filter-options">
+                    <label for="filter-target">Apply to</label>
+                    <select id="filter-target">
+                      <option value="local">My camera · both see</option>
+                      <option value="remote">Their camera · only I see</option>
+                    </select>
+                    <label for="filter-choice">Filter</label>
+                    <select id="filter-choice"></select>
+                    <p class="filter-tip">Drag a sticker to position it.</p>
+                    <p id="filter-notice" class="notice" role="status" hidden></p>
+                  </div>
+                </details>
+              </div>
+              <label for="mic-profile">Mic Mode</label>
               <select id="mic-profile">
-                <option value="balanced">Balanced</option>
-                <option value="voice">Voice focus</option>
-                <option value="music">Music &amp; singing</option>
+                <option value="balanced">Standard</option>
+                <option value="voice">Voice Isolation</option>
+                <option value="music">Wide Spectrum</option>
               </select>
               <p id="mic-profile-tip" class="media-tip"></p>
               <label id="keep-screen-awake-row" class="media-check" hidden>
                 <input id="keep-screen-awake" type="checkbox"> Keep screen awake during calls
               </label>
-              <p id="apple-audio-help" class="media-tip" hidden>
-                On iPhone or iPad during a call, open Control Center and tap your app or browser’s controls.
-                Choose <strong>Voice Isolation</strong> for speech or <strong>Wide Spectrum</strong> for singing, if offered.
-              </p>
               <p id="media-settings-status" role="status" class="media-tip" hidden></p>
             </div>
           </details>

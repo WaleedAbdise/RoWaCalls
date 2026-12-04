@@ -6,6 +6,6 @@
   "scripts": {
     "setup": "node setup.mjs",
     "start": "node --env-file-if-exists=.env server.mjs",
-    "check": "node --check server.mjs && node --check quota.mjs && node --check redis.mjs && node --check push.mjs && node --check setup.mjs && node --check public/app.js && node --check public/theme.js && node --check public/video-filters.js && node --check public/sw.js && node --check public/call-alerts.js && node --check public/media-settings.js && node --check public/media-profiles.js && for file in public/motion/*.js public/splash/*.js; do node --check \"$file\" || exit 1; done"
+    "check": "node --check server.mjs && node --check quota.mjs && node --check redis.mjs && node --check push.mjs && node --check setup.mjs && node --check public/app.js && node --check public/theme.js && node --check public/video-filters.js && node --check public/sw.js && node --check public/call-alerts.js && node --check public/call-preview.js && node --check public/media-settings.js && node --check public/media-profiles.js && for file in public/motion/*.js public/splash/*.js; do node --check \"$file\" || exit 1; done"
   }
 }
