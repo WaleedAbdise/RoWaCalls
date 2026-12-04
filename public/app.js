@@ -1,3 +1,4 @@
+import { attachCallMedia, audioCaptureOptions, loadMediaPreferences } from './media-settings.js';
 import { currentAlertSubscription, prepareCallAlerts } from './call-alerts.js';
 import { initMotion } from './motion/index.js';
 import { videoFilters } from './video-filters.js';
@@ -54,6 +55,7 @@ function notice(id, message = '') {
 
 function setAccount(user) {
   account = user;
+  void loadMediaPreferences(user, api);
   void prepareCallAlerts(user, api);
   lastPoll = Date.now();
   el('login').hidden = !!user;
@@ -248,6 +250,8 @@ function renderCall() {
   const call = current || invite;
   el('dial').hidden = !!call;
   el('call-panel').hidden = !call;
+  attachCallMedia(current?.stream?.getAudioTracks()[0], !!current?.connectedAt);
+  updateFloatingVideo();
   el('call-panel').toggleAttribute('data-connecting', !!current && !current.status.startsWith('Connected'));
   el('incoming-controls').hidden = !invite;
   el('active-controls').hidden = !current;
@@ -272,6 +276,7 @@ function renderCall() {
 }
 
 function cleanup() {
+  closeFloatingVideo();
   if (current) {
     const old = current;
     current = null;
@@ -313,6 +318,7 @@ function setFullscreen(fullscreen) {
   panel.classList.toggle('call-fullscreen', fullscreen);
   el('fullscreen').setAttribute('aria-pressed', String(fullscreen));
   el('fullscreen').textContent = fullscreen ? 'Exit fullscreen' : 'Fullscreen';
+  updateFloatingVideo();
   if (!fullscreen && document.fullscreenElement === panel) void document.exitFullscreen().catch(() => {});
 }
 
@@ -405,6 +411,49 @@ async function playRemote() {
   } catch {
     if (call === current) el('play').hidden = false;
   }
+}
+
+function floatingVideoKind() {
+  const video = el('remote');
+  if (!video.videoWidth || video.readyState < 1) return null;
+  if (document.pictureInPictureEnabled && video.requestPictureInPicture) return 'standard';
+  if (video.webkitSupportsPresentationMode?.('picture-in-picture')) return 'webkit';
+  return null;
+}
+
+function floatingVideoActive() {
+  const video = el('remote');
+  return document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+}
+
+function updateFloatingVideo() {
+  const button = el('floating-video');
+  const available = current?.mode === 'video' && floatingVideoKind() &&
+    !el('call-panel').classList.contains('call-fullscreen');
+  button.hidden = !available;
+  button.textContent = floatingVideoActive() ? 'Return video' : 'Floating video';
+}
+
+function closeFloatingVideo() {
+  const video = el('remote');
+  if (document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => {});
+  if (video.webkitPresentationMode === 'picture-in-picture') {
+    try { video.webkitSetPresentationMode('inline'); } catch { /* Safari can close it itself. */ }
+  }
+}
+
+el('floating-video').onclick = async () => {
+  const video = el('remote');
+  try {
+    if (floatingVideoActive()) closeFloatingVideo();
+    else if (floatingVideoKind() === 'standard') await video.requestPictureInPicture();
+    else if (floatingVideoKind() === 'webkit') video.webkitSetPresentationMode('picture-in-picture');
+  } catch {
+    notice('camera-notice', 'Floating video isn’t available in this browser window.');
+  }
+};
+for (const event of ['loadedmetadata', 'enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged']) {
+  el('remote').addEventListener(event, updateFloatingVideo);
 }
 
 function send(call, action, data = {}) {
@@ -575,7 +624,7 @@ async function installCamera(call, previous, track) {
 async function prepare(call) {
   if (!window.RTCPeerConnection) throw new Error('Open this page in a browser that supports WebRTC calls.');
   call.stream = await captureDefault(
-    { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    audioCaptureOptions(),
     call.mode === 'video', () => call === current
   );
   const iceServers = await api('ice');
@@ -588,18 +637,19 @@ async function prepare(call) {
   call.remoteCandidates = 0;
   call.round = 0;
   call.descriptionRound = -1;
-  call.remoteStream = new MediaStream();
   pc.onicecandidate = ({ candidate }) => {
     if (!candidate || call !== current) return;
     const ufrag = candidate.usernameFragment;
     if (ufrag && !pc.localDescription?.sdp.split(/\r?\n/).includes('a=ice-ufrag:' + ufrag)) return;
     call.localCandidates.push(candidate.toJSON());
   };
-  pc.ontrack = ({ track }) => {
+  pc.ontrack = ({ track, streams }) => {
     if (call !== current) return;
-    call.remoteStream.addTrack(track);
-    el(call.mode === 'video' ? 'remote' : 'remote-audio').srcObject = call.remoteStream;
-    void playRemote();
+    call.remoteStream ||= streams[0] || new MediaStream();
+    if (!call.remoteStream.getTrackById(track.id)) call.remoteStream.addTrack(track);
+    const player = el(call.mode === 'video' ? 'remote' : 'remote-audio');
+    if (player.srcObject !== call.remoteStream) player.srcObject = call.remoteStream;
+    if (player.paused) void playRemote();
   };
   function connectionChanged() {
     if (call !== current) return;

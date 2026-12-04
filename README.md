@@ -19,6 +19,10 @@ For system alerts when the room is closed, install ROWA Calls from **Share → A
 
 During a video call, **Fullscreen** expands the stage and **Switch views** swaps the large feed and the corner preview. Open **Filters** to choose a sticker for your camera that both people can see, or try one on your partner’s camera for your view only. Drag a sticker to position it on your screen.
 
+Open **Call settings** before or during a call to choose Balanced, Voice focus, or Music & singing. This saves your microphone preset and screen-awake preference so they load on other devices signed into the same account. The Music preset requests less browser noise filtering and volume adjustment while keeping echo control. Where available, Voice focus requests browser voice isolation. On iPhone or iPad, use **Control Center → App Controls** during a call to choose Apple’s **Voice Isolation** or **Wide Spectrum** separately.
+
+**Keep screen awake during calls** uses the browser’s Screen Wake Lock API for a connected call while the room is visible. **Floating video** uses system picture-in-picture when the browser exposes it for the remote video.
+
 ## Deploy for two locations
 
 Confirm that your intended use is permitted under the [UAE TDRA's VoIP rules](https://tdra.gov.ae/en/FAQs). The app has no approved-provider integration. A network, device, or local policy can prevent a call from connecting.

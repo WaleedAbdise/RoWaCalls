@@ -4,6 +4,8 @@ import { constants, readFileSync } from 'node:fs';
 import { open, readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { redis, redisConfigured } from './redis.mjs';
+import { defaultMediaPreferences, micModes } from './public/media-profiles.js';
 import { createQuota, quotaMessage } from './quota.mjs';
 import { createCallAlerts, validateSubscription } from './push.mjs';
 import { videoFilters } from './public/video-filters.js';
@@ -44,6 +46,7 @@ const attempts = new Map();
 const sessionDuration = 7 * 86400;
 let call = null;
 const pendingRefunds = new Set();
+const localMediaPreferences = new Map();
 
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html']],
@@ -58,6 +61,8 @@ const staticFiles = new Map([
   ['/sw.js', ['sw.js', 'text/javascript']],
   ['/icon-192.png', ['icon-192.png', 'image/png']],
   ['/icon-512.png', ['icon-512.png', 'image/png']],
+  ['/media-profiles.js', ['media-profiles.js', 'text/javascript']],
+  ['/media-settings.js', ['media-settings.js', 'text/javascript']],
   ['/theme.js', ['theme.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']]
 ].map(([path, [file, type]]) => [path, { type, body: readFileSync(new URL(`./public/${file}`, import.meta.url)) }]));
@@ -306,6 +311,29 @@ const server = createServer(async (req, res) => {
     expire(now);
     if (path === '/api/state' && req.method === 'GET') {
       return json(res, 200, { user: session.user, ...snapshot(id, session, now) });
+    }
+    if (path === '/api/media-preferences') {
+      const key = 'rowa:media:' + session.user;
+      if (req.method === 'GET') {
+        if (!redisConfigured) return json(res, 200, localMediaPreferences.get(key) || defaultMediaPreferences);
+        const [micMode, keepAwake] = await redis('HMGET', key, 'micMode', 'keepAwake');
+        return json(res, 200, {
+          micMode: micModes.includes(micMode) ? micMode : defaultMediaPreferences.micMode,
+          keepAwake: keepAwake === 'true' || keepAwake === true
+        });
+      }
+      if (req.method === 'POST') {
+        const update = await body(req);
+        const fields = Object.entries(update);
+        const valid = fields.length && fields.every(([name, value]) => (
+          name === 'micMode' && micModes.includes(value) || name === 'keepAwake' && typeof value === 'boolean'
+        ));
+        if (!valid) return json(res, 400, { error: 'Invalid media preference.' });
+        if (!sessions.has(id)) return json(res, 401, { error: 'Sign in to continue.' });
+        if (redisConfigured) await redis('HSET', key, ...fields.flatMap(([name, value]) => [name, String(value)]));
+        else localMediaPreferences.set(key, { ...(localMediaPreferences.get(key) || defaultMediaPreferences), ...update });
+        return json(res, 200, {});
+      }
     }
     if (path === '/api/usage' && req.method === 'GET') {
       try {

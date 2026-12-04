@@ -695,3 +695,62 @@ body:has(#photo-viewer[open]) .gallery-track,
 @keyframes heart-shine {
   to { transform: translateX(100%); }
 }
+
+#room-media-options, #call-media-options {
+  margin-top: 10px;
+}
+#room-media-options:empty, #call-media-options:empty { display: none; }
+#call-media-options { margin: 0 0 10px; }
+#media-options > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  font-weight: 720;
+  cursor: pointer;
+  list-style: none;
+}
+#media-options > summary::-webkit-details-marker { display: none; }
+#media-options > summary::after {
+  width: 6px;
+  height: 6px;
+  margin-left: 3px;
+  border-right: 2px solid var(--rose);
+  border-bottom: 2px solid var(--rose);
+  transform: translateY(-2px) rotate(45deg);
+  content: "";
+}
+#media-options[open] > summary::after { transform: translateY(1px) rotate(225deg); }
+.media-options-body {
+  max-width: 380px;
+  padding: 12px;
+  margin-top: 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.media-options-body label { margin: 0 0 4px; font-size: .9rem; }
+.media-options-body select { min-height: 44px; }
+.media-options-body .media-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 5px 0 0;
+}
+.media-check input {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--rose);
+}
+.media-tip { margin: 5px 0 0; color: var(--muted); font-size: .86rem; line-height: 1.4; }
+#media-settings-status { color: var(--rose); }
+.call-fullscreen .media-options-body { max-height: 31dvh; overflow-y: auto; }

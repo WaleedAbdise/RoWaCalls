@@ -134,6 +134,7 @@
           </div>
           <div id="video-tools" class="video-tools" hidden>
             <button id="fullscreen" class="secondary" aria-pressed="false">Fullscreen</button>
+            <button id="floating-video" class="secondary" hidden>Floating video</button>
             <button id="swap-video" class="secondary" aria-pressed="false">Switch views</button>
             <details id="filter-panel">
               <summary>Filters</summary>
@@ -155,6 +156,7 @@
             <button id="decline" class="danger">Decline</button>
             <button id="accept" class="primary">Accept</button>
           </div>
+          <div id="call-media-options"></div>
           <div id="active-controls" class="controls" hidden>
             <button id="mute" class="secondary" aria-pressed="false">Mute</button>
             <button id="camera" class="secondary" aria-pressed="false" hidden>Turn camera off</button>
@@ -171,6 +173,28 @@
           <button id="call-alert-toggle" class="quiet" type="button" aria-label="Call alerts" aria-pressed="false" hidden>Enable call alerts</button>
         </div>
         <p id="call-alert-hint" class="call-alert-hint" role="status" hidden></p>
+        <div id="room-media-options">
+          <details id="media-options">
+            <summary>Call settings</summary>
+            <div class="media-options-body">
+              <label for="mic-profile">Microphone mode</label>
+              <select id="mic-profile">
+                <option value="balanced">Balanced</option>
+                <option value="voice">Voice focus</option>
+                <option value="music">Music &amp; singing</option>
+              </select>
+              <p id="mic-profile-tip" class="media-tip"></p>
+              <label id="keep-screen-awake-row" class="media-check" hidden>
+                <input id="keep-screen-awake" type="checkbox"> Keep screen awake during calls
+              </label>
+              <p id="apple-audio-help" class="media-tip" hidden>
+                On iPhone or iPad during a call, open Control Center and tap your app or browser’s controls.
+                Choose <strong>Voice Isolation</strong> for speech or <strong>Wide Spectrum</strong> for singing, if offered.
+              </p>
+              <p id="media-settings-status" role="status" class="media-tip" hidden></p>
+            </div>
+          </details>
+        </div>
         <section class="card conversation-heart" aria-labelledby="heart-title">
           <div class="heart-art">
             <div class="heart-shape" id="heart-meter" role="meter" aria-labelledby="heart-title"
