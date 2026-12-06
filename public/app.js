@@ -8,6 +8,11 @@ import { videoFilters } from './video-filters.js';
 const el = id => document.getElementById(id);
 const callPreview = createCallPreview(el('stage'));
 const mediaOptions = el('media-options');
+const remoteAudio = el('remote-audio');
+const remoteVideo = el('remote');
+const onAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const callAudioSession = navigator.audioSession;
 let effects;
 const sessionCheck = api('state').then(({ user }) => ({ user }), error => ({ error: error.status !== 401 }));
 const names = { waleed: 'Waleed Abdullah', roha: 'Roha Nadeem' };
@@ -282,8 +287,10 @@ function cleanup() {
     clearTimeout(old.cutoff);
     old.pc?.close();
     old.stream?.getTracks().forEach(track => track.stop());
+    if (old.previousAudioType) setAudioSessionType(old.previousAudioType);
   }
   for (const id of ['local', 'remote', 'remote-audio']) el(id).srcObject = null;
+  remoteVideo.muted = false;
   el('local').hidden = true;
   el('local-frame').hidden = true;
   el('filter-panel').open = false;
@@ -300,6 +307,7 @@ function cleanup() {
   setFullscreen(false);
   updateRing();
   el('play').hidden = true;
+  el('play').textContent = 'Enable sound';
   el('mute').setAttribute('aria-pressed', 'false');
   el('camera').setAttribute('aria-pressed', 'false');
   el('mute').textContent = 'Mute';
@@ -416,15 +424,68 @@ for (const id of ['local-filter', 'remote-filter']) {
   };
 }
 
+function renderSoundControl(call) {
+  const button = el('play');
+  button.textContent = call.micRecoveryFailed ? 'Restore audio' : 'Enable sound';
+  button.hidden = !call.micRecoveryFailed && !call.playbackBlocked;
+}
+
 async function playRemote() {
   const call = current;
-  if (!call) return;
-  const media = el(call.mode === 'video' ? 'remote' : 'remote-audio');
+  const media = call?.audioPlayer;
+  if (!media?.srcObject) return;
   try {
     await media.play();
-    if (call === current) el('play').hidden = true;
+    call.playbackBlocked = false;
   } catch {
-    if (call === current) el('play').hidden = false;
+    call.playbackBlocked = true;
+  }
+  if (call === current) renderSoundControl(call);
+}
+
+function setAudioSessionType(type) {
+  try {
+    if (callAudioSession) callAudioSession.type = type;
+  } catch {
+    // Continue with the browser's default audio routing if it rejects the type.
+  }
+}
+
+async function restoreMicrophone(call) {
+  const previous = call.audioSender?.track;
+  if (call.recoveringMic || !previous?.enabled || previous.readyState !== 'ended') return;
+  call.recoveringMic = true;
+  let replacement;
+  try {
+    const stream = await capture({ audio: audioCaptureOptions(), video: false }, () => call === current);
+    [replacement] = stream.getAudioTracks();
+    replacement.enabled = previous.enabled;
+    await call.audioSender.replaceTrack(replacement);
+    if (call !== current) {
+      replacement.stop();
+      return;
+    }
+    replacement.enabled = previous.enabled;
+    call.stream.removeTrack(previous);
+    call.stream.addTrack(replacement);
+    call.micRecoveryFailed = false;
+    renderCall();
+  } catch {
+    replacement?.stop();
+    call.micRecoveryFailed = previous.enabled;
+  } finally {
+    call.recoveringMic = false;
+    if (call === current) renderSoundControl(call);
+  }
+}
+
+function resumeCallAudio() {
+  const call = current;
+  if (!call || callAudioSession?.state === 'interrupted') return;
+  if (call.audioPlayer.srcObject && call.audioPlayer.paused) void playRemote();
+  if (!document.hidden) {
+    if (call.separateAudio && remoteVideo.srcObject && remoteVideo.paused) void remoteVideo.play().catch(() => {});
+    void restoreMicrophone(call);
   }
 }
 
@@ -659,13 +720,13 @@ async function prepare(call) {
     if (ufrag && !pc.localDescription?.sdp.split(/\r?\n/).includes('a=ice-ufrag:' + ufrag)) return;
     call.localCandidates.push(candidate.toJSON());
   };
-  pc.ontrack = ({ track, streams }) => {
+  pc.ontrack = ({ track }) => {
     if (call !== current) return;
-    call.remoteStream ||= streams[0] || new MediaStream();
-    if (!call.remoteStream.getTrackById(track.id)) call.remoteStream.addTrack(track);
-    const player = el(call.mode === 'video' ? 'remote' : 'remote-audio');
-    if (player.srcObject !== call.remoteStream) player.srcObject = call.remoteStream;
-    if (player.paused) void playRemote();
+    const player = call.separateAudio && track.kind === 'video' ? remoteVideo : call.audioPlayer;
+    if (!player.srcObject) player.srcObject = new MediaStream([track]);
+    else if (!player.srcObject.getTrackById(track.id)) player.srcObject.addTrack(track);
+    if (player === call.audioPlayer) void playRemote();
+    else if (!document.hidden) void player.play().catch(() => {});
   };
   function connectionChanged() {
     if (call !== current) return;
@@ -690,6 +751,7 @@ async function prepare(call) {
   for (const track of call.stream.getTracks()) {
     const sender = pc.addTrack(track, call.stream);
     if (track.kind === 'video') call.videoSender = sender;
+    else if (track.kind === 'audio') call.audioSender = sender;
   }
 }
 
@@ -721,7 +783,13 @@ async function act(action) {
 async function dial(mode, offer = null) {
   closeCameraTest();
   const call = { id: offer?.id, outgoing: !offer, mode, status: 'Waiting for device permission…' };
+  // Safari can suspend inline video when the phone locks. Give the call audio its own player.
+  call.separateAudio = onAppleMobile && mode === 'video';
+  call.audioPlayer = mode === 'video' && !call.separateAudio ? remoteVideo : remoteAudio;
+  remoteVideo.muted = call.separateAudio;
+  call.previousAudioType = callAudioSession?.type;
   current = call;
+  setAudioSessionType('play-and-record');
   renderCall();
   try {
     await prepare(call);
@@ -904,12 +972,38 @@ async function reconcile(snapshot) {
   renderCall();
 }
 
+async function sampleIncomingAudio(call, now) {
+  if (!call?.connectedAt || !mediaConnected(call.pc) || now < (call.nextMediaSample || 0)) return;
+  call.nextMediaSample = now + 10000;
+  try {
+    const stats = await call.pc.getStats();
+    if (call !== current || Date.now() - now > 10000) return;
+    let packets = 0;
+    for (const report of stats.values()) {
+      if (report.type === 'inbound-rtp' && (report.kind || report.mediaType) === 'audio') {
+        packets += report.packetsReceived || 0;
+      }
+    }
+    if (packets > (call.incomingAudioPackets || 0)) call.heardPeerAt = now;
+    call.incomingAudioPackets = packets;
+  } catch {
+    // Signaling still tracks the call when media statistics are unavailable.
+  }
+}
+
+function receivingCallAudio(call, now = Date.now()) {
+  return call?.heardPeerAt && now - call.heardPeerAt < 20000 && mediaConnected(call.pc);
+}
+
 async function poll() {
   if (polling || !account) return;
   polling = true;
   const version = actionVersion;
   try {
-    const snapshot = await api('state');
+    const call = current;
+    void sampleIncomingAudio(call, Date.now());
+    const statePath = receivingCallAudio(call) ? 'state?receiving=' + encodeURIComponent(call.id) : 'state';
+    const snapshot = await api(statePath);
     lastPoll = Date.now();
     const isActive = snapshot.call?.state === 'active';
     if (isActive !== heartCallActive) {
@@ -930,7 +1024,8 @@ async function poll() {
       effects?.presence(null);
       el('presence-dot').classList.remove('online');
       el('presence').textContent = 'Checking connection…';
-      if (!busy && Date.now() - lastPoll > (current?.connectedAt ? 120000 : 45000) && (current || incoming)) {
+      if (!busy && !receivingCallAudio(current) && (current || incoming) &&
+          Date.now() - lastPoll > (current?.connectedAt ? 120000 : 45000)) {
         cleanup();
         incoming = null;
         notice('room-notice', 'Lost connection to the call room.');
@@ -963,7 +1058,7 @@ el('login-form').addEventListener('submit', async event => {
   }
 });
 document.addEventListener('pointerdown', () => {
-  if (account && audioContext?.state !== 'running') unlockRing();
+  if (account && !current?.connectedAt && audioContext?.state !== 'running') unlockRing();
 });
 el('enable-ringer').onclick = unlockRing;
 el('logout').onclick = () => act(async () => {
@@ -984,7 +1079,12 @@ el('decline').onclick = () => act(async () => {
   incoming = null;
 });
 el('hangup').onclick = () => act(() => hangup());
-el('play').onclick = playRemote;
+el('play').onclick = () => {
+  if (current) {
+    void playRemote();
+    void restoreMicrophone(current);
+  }
+};
 for (const id of ['local', 'remote']) {
   const video = el(id);
   video.addEventListener('resize', () => {
@@ -998,6 +1098,11 @@ el('mute').onclick = () => {
   track.enabled = !track.enabled;
   el('mute').textContent = track.enabled ? 'Mute' : 'Unmute';
   el('mute').setAttribute('aria-pressed', String(!track.enabled));
+  if (track.enabled) void restoreMicrophone(current);
+  else if (current.micRecoveryFailed) {
+    current.micRecoveryFailed = false;
+    renderSoundControl(current);
+  }
 };
 el('camera').onclick = () => {
   const call = current;
@@ -1011,7 +1116,8 @@ el('camera').onclick = () => {
 el('flip-camera').onclick = () => {
   if (current?.videoSender) void changeCamera(current, true);
 };
-window.addEventListener('pagehide', () => {
+window.addEventListener('pagehide', event => {
+  if (event.persisted) return;
   closeCameraTest();
   const call = current;
   cleanup();
@@ -1025,8 +1131,15 @@ setInterval(() => {
 setInterval(() => {
   if (heartUsage?.runningMs && !document.hidden) renderHeart();
 }, 1000);
+callAudioSession?.addEventListener('statechange', () => {
+  if (callAudioSession.state === 'active') resumeCallAudio();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) resumeCallAudio();
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
+    resumeCallAudio();
     void refreshHeart();
     void poll();
   }

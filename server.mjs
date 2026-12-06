@@ -195,8 +195,12 @@ function requireTlsRelay(servers) {
 function expire(now) {
   if (!call) return;
   const { caller, callee, state, updated } = call;
-  const missing = [caller, callee].filter(Boolean).some(id =>
-    now - (sessions.get(id)?.seen || 0) > (state === 'active' ? 120000 : ringDuration));
+  const missing = [caller, callee].filter(Boolean).some(id => {
+    const session = sessions.get(id);
+    if (!session || session.expires <= now) return true;
+    const lastMedia = call.heard?.get(id) || 0;
+    return now - Math.max(session.seen, lastMedia) > (state === 'active' ? 120000 : ringDuration);
+  });
   if (state === 'ended') {
     if (now - updated > 10000) call = null;
   } else if (call.lease && now >= call.lease.deadline) {
@@ -313,10 +317,16 @@ const server = createServer(async (req, res) => {
       return await gallery(path, res);
     }
     session.seen = now;
-    expire(now);
     if (path === '/api/state' && req.method === 'GET') {
+      if (call?.state === 'active' && (id === call.caller || id === call.callee) &&
+          new URL(req.url, origin).searchParams.get('receiving') === call.id) {
+        const peer = id === call.caller ? call.callee : call.caller;
+        call.heard.set(peer, now);
+      }
+      expire(now);
       return json(res, 200, { user: session.user, ...snapshot(id, session, now) });
     }
+    expire(now);
     if (path === '/api/media-preferences') {
       const key = 'rowa:media:' + session.user;
       if (req.method === 'GET') {
@@ -451,6 +461,7 @@ const server = createServer(async (req, res) => {
       call.callee = id;
       call.answer = { type: 'answer', sdp: data.sdp };
       call.state = 'active';
+      call.heard = new Map();
       call.lease = lease;
       call.updated = Date.now();
       return json(res, 200, callTime(lease, Date.now()));
